@@ -41,7 +41,7 @@ LAN mode avoids public STUN servers and is the default for local-room deployment
 Install the package for local builds:
 
 ```sh
-pnpm add @kubohiroya/turbowarp-webrtc@0.9.1
+pnpm add @kubohiroya/turbowarp-webrtc@0.9.2
 ```
 
 Use the generated unsandboxed bundle from `dist/turbowarp-webrtc.js` when loading the extension into TurboWarp.
