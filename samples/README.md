@@ -1,6 +1,6 @@
 # Two-tab ping
 
-[Editorで開く](https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-webrtc%2Fsamples%2Ftwo-tab-ping.sb3) · [SB3](https://kubohiroya.github.io/turbowarp-webrtc/samples/two-tab-ping.sb3)
+[TurboWarp Plus Editorで開く](https://kubohiroya.github.io/turbowarp-plus-editor/editor.html?lang=ja&project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-webrtc%2Fsamples%2Ftwo-tab-ping.sb3) · [SB3](https://kubohiroya.github.io/turbowarp-webrtc/samples/two-tab-ping.sb3)
 
 ## 手順と期待結果
 
@@ -18,7 +18,7 @@ WebRTC DataChannel対応ブラウザの2タブ（または同一LANの2端末）
 
 ## 編集と再生成
 
-`two-tab-ping/project.json` とSVGが編集元、`manifest.json` は配信/依存/確認条件です。Node.jsは`.nvmrc`を使用し `node scripts/build-samples.mjs`、`node scripts/build-samples.mjs --check`、`node --test scripts/verify-samples.mjs`、`node scripts/prepare-pages.mjs` で生成・検査します。ZIP日時/エントリー順は固定。SB3のJSは通常の拡張許可画面で非サンドボックス実行を選択します。
+`two-tab-ping/project.json` とSVGが編集元、`manifest.json` は配信/依存/確認条件です。Node.jsは`.nvmrc`を使用し `node scripts/build-samples.mjs`、`node scripts/build-samples.mjs --check`、`node --test scripts/verify-samples.mjs`、`node scripts/prepare-pages.mjs` で生成・検査します。ZIP日時/エントリー順は固定。SB3のJSは配布JSをそのまま使うため、TurboWarp Plus Editorでは確認画面なしに開きます。
 
 ## ロールバック
 

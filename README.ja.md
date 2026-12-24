@@ -12,7 +12,7 @@ TurboWarp向けの手動ペアリング型WebRTC DataChannel拡張です。Turbo
 
 ## 最小デモ
 
-[TurboWarp Editorで開く](https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-webrtc%2Fsamples%2Ftwo-tab-ping.sb3) · [SB3をダウンロード](https://kubohiroya.github.io/turbowarp-webrtc/samples/two-tab-ping.sb3)
+[TurboWarp Plus Editorで開く](https://kubohiroya.github.io/turbowarp-plus-editor/editor.html?lang=ja&project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-webrtc%2Fsamples%2Ftwo-tab-ping.sb3) · [SB3をダウンロード](https://kubohiroya.github.io/turbowarp-webrtc/samples/two-tab-ping.sb3)
 
 緑旗で初期化。タブ1でO→signalをコピー、タブ2でA→貼り付け、タブ2のsignalをコピー、タブ1でF→貼り付け。Sでconnectedを確認してPでping、相手でRを押すと受信JSON。Xで切断。再度緑旗から再実行。
 
