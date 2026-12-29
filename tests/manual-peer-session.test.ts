@@ -1,6 +1,10 @@
-import {describe, expect, it} from 'vitest';
-import {defaultLatestDataHighWaterMark, ManualPeerSession} from '../src/manual-peer-session.js';
-import {encodePairingCode, protocolVersion} from '../src/protocol.js';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {
+  defaultLatestDataHighWaterMark,
+  iceGatheringLimitMs,
+  ManualPeerSession
+} from '../src/manual-peer-session.js';
+import {decodePairingCode, encodePairingCode, protocolVersion} from '../src/protocol.js';
 
 class FakeDataChannel {
   public readyState: RTCDataChannelState = 'open';
@@ -61,9 +65,20 @@ class FakePeerConnection {
 
   public async setRemoteDescription(): Promise<void> {}
 
-  public addEventListener(): void {}
+  public readonly gatheringListeners = new Set<() => void>();
 
-  public removeEventListener(): void {}
+  public addEventListener(_type: string, listener: () => void): void {
+    this.gatheringListeners.add(listener);
+  }
+
+  public removeEventListener(_type: string, listener: () => void): void {
+    this.gatheringListeners.delete(listener);
+  }
+
+  public setGatheringState(state: RTCIceGatheringState): void {
+    this.iceGatheringState = state;
+    for (const listener of [...this.gatheringListeners]) listener();
+  }
 
   public close(): void {
     this.connectionState = 'closed';
@@ -252,5 +267,58 @@ describe('ManualPeerSession peer lifecycle', () => {
     expect(session.getOffer('  camera  ')).toBe(session.getOffer('camera'));
     expect(session.getOffer('camera')).not.toBe('');
     expect(session.connectionState(' camera ')).toBe('connected');
+  });
+});
+
+describe('ManualPeerSession ICE gathering', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  function gatheringSession(): {session: ManualPeerSession; connection: FakePeerConnection} {
+    const connection = new FakePeerConnection();
+    connection.iceGatheringState = 'gathering';
+    const session = new ManualPeerSession({
+      peerConnectionFactory: () => connection as unknown as RTCPeerConnection
+    });
+    return {session, connection};
+  }
+
+  const offerCode = encodePairingCode({
+    version: protocolVersion,
+    kind: 'offer',
+    description: {type: 'offer', sdp: 'v=0'}
+  });
+
+  it.each([
+    ['offer', 'lan'],
+    ['offer', 'stun'],
+    ['answer', 'lan'],
+    ['answer', 'stun']
+  ] as const)('makes the %s at the %s limit when gathering never ends', async (kind, mode) => {
+    const {session, connection} = gatheringSession();
+    session.setIceMode(mode);
+    const settled = vi.fn();
+    const code =
+      kind === 'offer' ? session.createOffer('camera') : session.acceptOffer('camera', offerCode);
+    void code.then(settled);
+
+    await vi.advanceTimersByTimeAsync(iceGatheringLimitMs[mode] - 1);
+    expect(settled).not.toHaveBeenCalled();
+    // Candidates found while waiting are part of the code.
+    await connection.setLocalDescription({type: kind, sdp: 'v=0 with candidates'});
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(decodePairingCode(await code).description.sdp).toBe('v=0 with candidates');
+    expect(connection.gatheringListeners.size).toBe(0);
+  });
+
+  it('does not wait for the limit when gathering ends', async () => {
+    const {session, connection} = gatheringSession();
+    const code = session.createOffer('camera');
+    await vi.advanceTimersByTimeAsync(10);
+    connection.setGatheringState('complete');
+
+    expect(decodePairingCode(await code).kind).toBe('offer');
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

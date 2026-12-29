@@ -196,7 +196,7 @@ Received messages include an additional `peer` field.
 
 ## Compatibility and network limitations
 
-WebRTC availability depends on the browser and network policy. LAN mode is the predictable default for same-network devices; STUN mode may still fail on restrictive NATs or firewalls because this package does not provide a TURN relay or a signaling server.
+WebRTC availability depends on the browser and network policy. LAN mode is the predictable default for same-network devices; STUN mode may still fail on restrictive NATs or firewalls because this package does not provide a TURN relay or a signaling server. If the browser does not report the end of ICE gathering, the code is made from the candidates found so far after 2 seconds in LAN mode or 5 seconds in STUN mode.
 
 <!-- BEGIN GENERATED BLOCKS -->
 
