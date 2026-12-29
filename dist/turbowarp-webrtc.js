@@ -857,6 +857,11 @@ function decodeBase64Url(value) {
 var channelLabel = "tm-events";
 var latestDataChannelLabelPrefix = "tm-latest:";
 var defaultQueueLimit = 200;
+/** Local candidates come almost at once; a STUN server needs time to answer. */
+var iceGatheringLimitMs = {
+	lan: 2e3,
+	stun: 5e3
+};
 var defaultLatestDataHighWaterMark = 262144;
 var ManualPeerSession = class {
 	constructor(options = {}) {
@@ -876,6 +881,7 @@ var ManualPeerSession = class {
 		return this.iceMode;
 	}
 	async createOffer(peer) {
+		const iceMode = this.iceMode;
 		const record = this.createPeer(peer);
 		const channel = record.connection.createDataChannel(channelLabel, { ordered: true });
 		this.attachControlChannel(peer, record, channel);
@@ -888,7 +894,7 @@ var ManualPeerSession = class {
 		}
 		const offer = await record.connection.createOffer();
 		await record.connection.setLocalDescription(offer);
-		await waitForIceGathering(record.connection);
+		await waitForIceGathering(record.connection, iceGatheringLimitMs[iceMode]);
 		const code = this.makePairingCode("offer", record.connection.localDescription);
 		record.offerCode = code;
 		return code;
@@ -899,11 +905,12 @@ var ManualPeerSession = class {
 	async acceptOffer(peer, code) {
 		const offer = decodePairingCode(code);
 		if (offer.kind !== "offer") throw new Error("Expected an offer pairing code.");
+		const iceMode = this.iceMode;
 		const record = this.createPeer(peer);
 		await record.connection.setRemoteDescription(offer.description);
 		const answer = await record.connection.createAnswer();
 		await record.connection.setLocalDescription(answer);
-		await waitForIceGathering(record.connection);
+		await waitForIceGathering(record.connection, iceGatheringLimitMs[iceMode]);
 		const answerCode = this.makePairingCode("answer", record.connection.localDescription);
 		record.answerCode = answerCode;
 		return answerCode;
@@ -1166,17 +1173,24 @@ function emptyLatestDataStats(state, highWaterMark) {
 		dropPolicy: "drop-newest"
 	};
 }
-function waitForIceGathering(connection) {
+/**
+* Waits until the local description holds its ICE candidates. Some browsers
+* never report the end of gathering, so after the limit the candidates found
+* so far are used.
+*/
+function waitForIceGathering(connection, limitMs) {
 	if (connection.iceGatheringState === "complete") return Promise.resolve();
 	return new Promise((resolve) => {
-		const done = () => {
-			if (connection.iceGatheringState === "complete") {
-				connection.removeEventListener("icegatheringstatechange", done);
-				resolve();
-			}
+		const finish = () => {
+			clearTimeout(limit);
+			connection.removeEventListener("icegatheringstatechange", check);
+			resolve();
 		};
-		connection.addEventListener("icegatheringstatechange", done);
-		setTimeout(done, 0);
+		const check = () => {
+			if (connection.iceGatheringState === "complete") finish();
+		};
+		const limit = setTimeout(finish, limitMs);
+		connection.addEventListener("icegatheringstatechange", check);
 	});
 }
 function randomId() {

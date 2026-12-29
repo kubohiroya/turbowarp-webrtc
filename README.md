@@ -41,7 +41,7 @@ LAN mode avoids public STUN servers and is the default for local-room deployment
 Install the package for local builds:
 
 ```sh
-pnpm add @kubohiroya/turbowarp-webrtc@0.9.2
+pnpm add @kubohiroya/turbowarp-webrtc@0.9.3
 ```
 
 Use the generated unsandboxed bundle from `dist/turbowarp-webrtc.js` when loading the extension into TurboWarp.
@@ -196,7 +196,7 @@ Received messages include an additional `peer` field.
 
 ## Compatibility and network limitations
 
-WebRTC availability depends on the browser and network policy. LAN mode is the predictable default for same-network devices; STUN mode may still fail on restrictive NATs or firewalls because this package does not provide a TURN relay or a signaling server.
+WebRTC availability depends on the browser and network policy. LAN mode is the predictable default for same-network devices; STUN mode may still fail on restrictive NATs or firewalls because this package does not provide a TURN relay or a signaling server. If the browser does not report the end of ICE gathering, the code is made from the candidates found so far after 2 seconds in LAN mode or 5 seconds in STUN mode.
 
 <!-- BEGIN GENERATED BLOCKS -->
 

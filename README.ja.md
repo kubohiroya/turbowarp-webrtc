@@ -45,7 +45,7 @@ LAN modeはpublic STUN serverを使わず、同じ部屋・同一LAN内の配置
 ローカルビルドではpackageをinstallします。
 
 ```sh
-pnpm add @kubohiroya/turbowarp-webrtc@0.9.2
+pnpm add @kubohiroya/turbowarp-webrtc@0.9.3
 ```
 
 ### wire formatの共有
@@ -200,7 +200,7 @@ latencyは平均だけでなく中央値・MAD・10/90パーセンタイルで�
 
 ## Compatibility and network limitations
 
-WebRTCの利用可否はbrowserとnetwork policyに依存します。LAN modeは同一network内の端末向けの予測しやすい既定値です。STUN modeでも、制限の強いNATやfirewallでは接続できない場合があります。このpackageはTURN relayやsignaling serverを提供しません。
+WebRTCの利用可否はbrowserとnetwork policyに依存します。LAN modeは同一network内の端末向けの予測しやすい既定値です。STUN modeでも、制限の強いNATやfirewallでは接続できない場合があります。このpackageはTURN relayやsignaling serverを提供しません。browserがICE候補の収集の完了を知らせない場合は、LAN modeは2秒、STUN modeは5秒で待つのをやめ、それまでに見つかった候補でcodeを作ります。
 
 <!-- BEGIN GENERATED BLOCKS -->
 
