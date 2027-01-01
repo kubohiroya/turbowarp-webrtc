@@ -3,7 +3,7 @@
 // Description: Peer-to-peer DataChannel messaging for TurboWarp with manual pairing codes.
 // By: Hiroya Kubo
 // License: MPL-2.0
-// Version: 0.9.4
+// Version: 0.9.5
 // Package: @kubohiroya/turbowarp-webrtc
 // Repository: https://github.com/kubohiroya/turbowarp-webrtc
 
