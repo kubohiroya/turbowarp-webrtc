@@ -18,7 +18,7 @@ WebRTC DataChannel対応ブラウザの2タブ（または同一LANの2端末）
 
 ## 編集と再生成
 
-`two-tab-ping/project.json` とSVGが編集元、`manifest.json` は配信/依存/確認条件です。Node.jsは`.nvmrc`を使用し `node scripts/build-samples.mjs`、`node scripts/build-samples.mjs --check`、`node --test scripts/verify-samples.mjs`、`node scripts/prepare-pages.mjs` で生成・検査します。ZIP日時/エントリー順は固定。SB3のJSは配布JSをそのまま使うため、TurboWarp Plus Editorでは確認画面なしに開きます。
+`two-tab-ping/project.json` とSVGが編集元、`manifest.json` は配信/依存/確認条件です。Node.jsは`.nvmrc`を使用し `pnpm run samples:build`、`pnpm run samples:check`、`pnpm run pages:build` で生成・検査します。ZIP日時/エントリー順は固定。SB3のJSは配布JSをそのまま使うため、TurboWarp Plus Editorでは確認画面なしに開きます。
 
 ## ロールバック
 
