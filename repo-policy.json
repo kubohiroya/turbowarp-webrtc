@@ -1,6 +1,5 @@
 {
   "schemaVersion": 1,
-  "profile": "extension",
   "productName": "TurboWarp WebRTC",
   "packageName": "@kubohiroya/turbowarp-webrtc",
   "extensionId": "kubohiroyawebrtc",
@@ -10,9 +9,19 @@
   "localizedReadmes": {
     "ja": "README.ja.md"
   },
+  "author": {
+    "name": "Hiroya Kubo",
+    "email": "hiroya@cuc.ac.jp",
+    "url": "https://github.com/kubohiroya"
+  },
+  "repository": "kubohiroya/turbowarp-webrtc",
   "licensePolicy": "mpl-2.0",
   "packageManager": "pnpm",
-  "requiredFiles": [
+  "node": {
+    "minimum": "24"
+  },
+  "requiredFiles": ["README.md", "README.ja.md", "LICENSE"],
+  "packedFiles": [
     "package.json",
     "README.md",
     "README.ja.md",
@@ -78,6 +87,10 @@
       "whenReceiveNetworkMessage"
     ]
   },
+  "migrationChecklist": [
+    "Keep the extension ID and the block opcodes that saved projects use.",
+    "Run pnpm run check before publishing generated artifacts."
+  ],
   "relatedIssues": [
     "https://github.com/kubohiroya/turbowarp-webrtc/issues/2",
     "https://github.com/kubohiroya/turbowarp-webrtc/issues/7",
