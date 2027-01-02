@@ -12,8 +12,13 @@ interface TurboWarpBlockUtility {
 }
 
 interface ScratchTranslate {
+  /** The language the editor shows, when the host tells it. */
+  readonly language?: string;
   (text: string): string;
-  (message: {default: string; description?: string}, placeholders?: Record<string, string | number>): string;
+  (
+    message: {default: string; description?: string},
+    placeholders?: Record<string, string | number>
+  ): string;
 }
 
 interface ScratchApi {
@@ -21,7 +26,8 @@ interface ScratchApi {
     unsandboxed: boolean;
     register(extension: TurboWarpExtension): void;
   };
-  BlockType: Record<'COMMAND' | 'REPORTER' | 'BOOLEAN' | 'HAT' | 'EVENT', string>;
+  BlockType: Record<'COMMAND' | 'REPORTER' | 'BOOLEAN' | 'HAT' | 'EVENT', string> &
+    Partial<Record<'LABEL' | 'BUTTON', string>>;
   ArgumentType: Record<'STRING' | 'NUMBER' | 'BOOLEAN', string>;
   Cast: {
     toString(value: unknown): string;
@@ -30,9 +36,14 @@ interface ScratchApi {
   };
   translate: ScratchTranslate;
   vm?: {
+    extensionManager?: {refreshBlocks?(extensionId: string): Promise<unknown>};
     runtime?: {
       [key: string]: unknown;
-      startHats(opcode: string, fields?: Record<string, string>, target?: unknown): TurboWarpThread[];
+      startHats(
+        opcode: string,
+        fields?: Record<string, string>,
+        target?: unknown
+      ): TurboWarpThread[];
     };
   };
 }

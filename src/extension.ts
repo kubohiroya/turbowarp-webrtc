@@ -10,6 +10,7 @@ import {
   runtimeCapabilityVersion,
   type WebRtcRuntimeCapabilityV2
 } from './runtime-capability.js';
+import {paletteBlocks} from './palette.js';
 import {SyncService} from './sync-service.js';
 
 type BlockTypeName = 'COMMAND' | 'REPORTER' | 'BOOLEAN' | 'EVENT';
@@ -41,6 +42,7 @@ export class WebRtcManualPairingExtension implements TurboWarpExtension {
   private readonly sync: SyncService;
   private readonly runtimeCapability: WebRtcRuntimeCapabilityV2;
   private latestNetworkMessage: ReceivedEnvelope | undefined;
+  private showsMore = false;
 
   public constructor(
     session: PeerSessionPort = new ManualPeerSession({
@@ -63,15 +65,23 @@ export class WebRtcManualPairingExtension implements TurboWarpExtension {
       docsURI: 'https://kubohiroya.github.io/turbowarp-webrtc/',
       blockIconURI: extensionConfig.blockIconURI,
       name: Scratch.translate(definitions.extensionName),
-      blocks: blockDefinitions.map((block) => this.toScratchBlock(block)),
+      blocks: paletteBlocks(Scratch, this.showsMore, (opcode) =>
+        this.toScratchBlock(blockDefinitions.find((block) => block.opcode === opcode)!)
+      ),
       menus: definitions.menus
     };
     this.fixedEditorsDispose ??= registerFixedInputEditors(
       Scratch,
       (Scratch as unknown as {vm?: {runtime?: unknown}}).vm?.runtime,
-      info.blocks
+      info.blocks.filter((block) => 'opcode' in block)
     );
     return info;
+  }
+
+  /** The button under the blocks. */
+  public toggleMoreBlocks(): void {
+    this.showsMore = !this.showsMore;
+    void Scratch.vm?.extensionManager?.refreshBlocks?.(extensionConfig.id)?.catch(() => undefined);
   }
 
   public setIceMode(args: {MODE: unknown}): void {

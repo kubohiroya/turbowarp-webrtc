@@ -367,9 +367,12 @@ it('actual getInfo preserves metadata and registers once without owner construct
   const instance=Object.create(WebRtcManualPairingExtension.prototype) as WebRtcManualPairingExtension;
   Object.assign(instance,{runtime,fixedEditorRuntime:runtime,enabled:true});
   const expected=structuredClone(previousGetInfo) as Record<string,unknown>;
-  
-  expect(JSON.parse(JSON.stringify(instance.getInfo()))).toEqual(expected);
-  expect(JSON.parse(JSON.stringify(instance.getInfo()))).toEqual(expected);
+  // Headings, order, and visibility belong to the palette (tests/palette.test.ts). The blocks themselves stay the same.
+  const metadata=(info:Record<string,unknown>)=>({...info,blocks:(info.blocks as Record<string,unknown>[]).filter(block=>'opcode' in block)
+   .map(block=>({...block,hideFromPalette:undefined} as Record<string,unknown>)).sort((a,b)=>String(a.opcode).localeCompare(String(b.opcode)))});
+  const actual=()=>metadata(JSON.parse(JSON.stringify(instance.getInfo())) as Record<string,unknown>);
+  expect(actual()).toEqual(metadata(expected));
+  expect(actual()).toEqual(metadata(expected));
   expect(register).toHaveBeenCalledTimes(options.length);
   listeners.get('RUNTIME_DISPOSED')!();expect(remove).toHaveBeenCalledTimes(options.length);
   instance.getInfo();expect(register).toHaveBeenCalledTimes(options.length);

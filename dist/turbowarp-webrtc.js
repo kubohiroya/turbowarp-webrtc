@@ -3,7 +3,7 @@
 // Description: Peer-to-peer DataChannel messaging for TurboWarp with manual pairing codes.
 // By: Hiroya Kubo
 // License: MPL-2.0
-// Version: 0.9.5
+// Version: 0.9.6
 // Package: @kubohiroya/turbowarp-webrtc
 // Repository: https://github.com/kubohiroya/turbowarp-webrtc
 
@@ -1308,6 +1308,135 @@ function normalizePeer(peer) {
 	return String(peer ?? "").trim() || "peer";
 }
 //#endregion
+//#region src/palette.ts
+var PALETTE = [
+	{
+		label: "Connect",
+		labelJa: "つなぐ",
+		opcodes: [
+			"setIceMode",
+			"createOffer",
+			"getOffer",
+			"acceptOffer",
+			"getAnswer",
+			"acceptAnswer",
+			"connectionState",
+			"connectedPeers",
+			"closePeer"
+		]
+	},
+	{
+		label: "Messages",
+		labelJa: "メッセージを送る・受け取る",
+		opcodes: [
+			"broadcastNetworkMessage",
+			"whenReceiveNetworkMessage",
+			"networkMessagePayload",
+			"networkMessageSender",
+			"networkMessagePeer",
+			"networkMessageChannel"
+		]
+	},
+	{
+		label: "Messages kept until read",
+		labelJa: "届いたメッセージをためて読む",
+		more: true,
+		opcodes: [
+			"sendEvent",
+			"hasMessages",
+			"messageCount",
+			"nextMessage",
+			"lastMessage",
+			"clearMessages"
+		]
+	},
+	{
+		label: "Only the latest value",
+		labelJa: "最新の値だけを送る",
+		more: true,
+		opcodes: [
+			"setLatestDataEnabled",
+			"configureLatestDataChannel",
+			"sendLatestData",
+			"latestDataBufferedAmount",
+			"latestDataSentCount",
+			"latestDataDroppedCount",
+			"latestDataChannelState",
+			"latestDataDropPolicy"
+		]
+	},
+	{
+		label: "Match clocks",
+		labelJa: "時計を合わせる",
+		more: true,
+		opcodes: [
+			"syncClock",
+			"clockOffset",
+			"clockRoundTrip",
+			"clockUncertainty",
+			"peerTime",
+			"localTime"
+		]
+	},
+	{
+		label: "Camera delay",
+		labelJa: "映像の遅れを測る",
+		more: true,
+		opcodes: [
+			"frameLatency",
+			"recordFrameSyncSample",
+			"clearFrameSyncSamples",
+			"frameSyncSampleCount",
+			"frameSyncSummary",
+			"sendFrameSyncReport",
+			"frameSyncReport",
+			"frameSyncCameras",
+			"frameSyncLatencyOfCamera",
+			"frameSyncOffsetOfCamera",
+			"clearFrameSyncReport"
+		]
+	},
+	{
+		label: "For other extensions",
+		labelJa: "ほかの拡張との組み合わせ",
+		more: true,
+		opcodes: ["runtimeCapabilityVersion", "requireRuntimeCapabilityVersion"]
+	}
+];
+/**
+* The blocks under headings, with the less common ones behind a button. A block that is not shown is still
+* declared, as a hidden one, because the VM learns the blocks of saved projects from this list.
+*/
+function paletteBlocks(scratch, showsMore, make) {
+	const { LABEL, BUTTON } = scratch.BlockType;
+	const japanese = /^ja(?:-|$)/iu.test(scratch.translate.language ?? "");
+	const text = (en, ja) => japanese ? ja : scratch.translate(en);
+	const list = (more) => PALETTE.filter((section) => Boolean(section.more) === more).flatMap((section) => [...LABEL ? [{
+		blockType: LABEL,
+		text: text(section.label, section.labelJa)
+	}] : [], ...section.opcodes.map(make)]);
+	if (!BUTTON) return [...list(false), ...list(true)];
+	const button = {
+		blockType: BUTTON,
+		func: "toggleMoreBlocks",
+		text: showsMore ? text("Hide more blocks", "詳しいブロックを隠す") : text("Show more blocks", "詳しいブロックを表示")
+	};
+	if (showsMore) return [
+		...list(false),
+		button,
+		...list(true)
+	];
+	const hidden = PALETTE.filter(({ more }) => more).flatMap(({ opcodes }) => opcodes);
+	return [
+		...list(false),
+		button,
+		...block_definitions_default.blocks.filter(({ opcode }) => hidden.includes(opcode)).map(({ opcode }) => ({
+			...make(opcode),
+			hideFromPalette: true
+		}))
+	];
+}
+//#endregion
 //#region src/sync-protocol.ts
 /**
 * Wire contracts shared by the clock probe and the frame sync report.
@@ -1899,6 +2028,7 @@ var networkMessageHatOpcode = `${extensionConfig.id}_whenReceiveNetworkMessage`;
 var networkMessageThreadContextKey = "__turbowarpWebRtcNetworkMessage";
 var WebRtcManualPairingExtension = class {
 	constructor(session = new ManualPeerSession({ latestDataEnabled: defaultFeatureFlags.latestDataChannels }), sync) {
+		this.showsMore = false;
 		this.session = session;
 		this.sync = sync ?? new SyncService(session);
 		this.runtimeCapability = createRuntimeCapability(session);
@@ -1913,11 +2043,16 @@ var WebRtcManualPairingExtension = class {
 			docsURI: "https://kubohiroya.github.io/turbowarp-webrtc/",
 			blockIconURI: extensionConfig.blockIconURI,
 			name: Scratch.translate(block_definitions_default.extensionName),
-			blocks: blockDefinitions.map((block) => this.toScratchBlock(block)),
+			blocks: paletteBlocks(Scratch, this.showsMore, (opcode) => this.toScratchBlock(blockDefinitions.find((block) => block.opcode === opcode))),
 			menus: block_definitions_default.menus
 		};
-		this.fixedEditorsDispose ?? (this.fixedEditorsDispose = registerFixedInputEditors(Scratch, Scratch.vm?.runtime, info.blocks));
+		this.fixedEditorsDispose ?? (this.fixedEditorsDispose = registerFixedInputEditors(Scratch, Scratch.vm?.runtime, info.blocks.filter((block) => "opcode" in block)));
 		return info;
+	}
+	/** The button under the blocks. */
+	toggleMoreBlocks() {
+		this.showsMore = !this.showsMore;
+		Scratch.vm?.extensionManager?.refreshBlocks?.(extensionConfig.id)?.catch(() => void 0);
 	}
 	setIceMode(args) {
 		this.session.setIceMode(Scratch.Cast.toString(args.MODE));
