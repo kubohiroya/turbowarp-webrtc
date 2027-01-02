@@ -1,3 +1,5 @@
+import {createPalette} from '@kubohiroya/turbowarp-runtime-adapter/palette';
+import {PALETTE} from '../src/palette.js';
 import {WebRtcManualPairingExtension} from '../src/extension.js';
 import previousGetInfo from './fixtures/fixed-getinfo-before.json' with {type: 'json'};
 import {describe, it, expect, vi} from 'vitest';
@@ -365,7 +367,7 @@ it('actual getInfo preserves metadata and registers once without owner construct
  vi.stubGlobal('Scratch',{BlockType:{COMMAND:'command',REPORTER:'reporter',BOOLEAN:'Boolean',HAT:'hat',CONDITIONAL:'conditional',EVENT:'event',LOOP:'loop',LABEL:'label',BUTTON:'button'},ArgumentType:{STRING:'string',NUMBER:'number',BOOLEAN:'Boolean',COLOR:'color'},translate:(value:unknown)=>typeof value==='string'?value:(value as {default:string}).default,Cast:{toString:String,toNumber:Number},vm:{runtime},gui:{blockEditors:{apiVersion:1,registerFixedInputEditor:register}}});
  try {
   const instance=Object.create(WebRtcManualPairingExtension.prototype) as WebRtcManualPairingExtension;
-  Object.assign(instance,{runtime,fixedEditorRuntime:runtime,enabled:true});
+  Object.assign(instance,{runtime,fixedEditorRuntime:runtime,enabled:true,palette:createPalette('kubohiroyawebrtc',PALETTE)});
   const expected=structuredClone(previousGetInfo) as Record<string,unknown>;
   // Headings, order, and visibility belong to the palette (tests/palette.test.ts). The blocks themselves stay the same.
   const metadata=(info:Record<string,unknown>)=>({...info,blocks:(info.blocks as Record<string,unknown>[]).filter(block=>'opcode' in block)

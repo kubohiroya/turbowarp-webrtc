@@ -3,7 +3,7 @@
 // Description: Peer-to-peer DataChannel messaging for TurboWarp with manual pairing codes.
 // By: Hiroya Kubo
 // License: MPL-2.0
-// Version: 0.9.6
+// Version: 0.9.7
 // Package: @kubohiroya/turbowarp-webrtc
 // Repository: https://github.com/kubohiroya/turbowarp-webrtc
 
@@ -21,6 +21,66 @@ var extensionConfig = {
 	unsandboxed: true,
 	blockIconURI: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+CiAgPGNpcmNsZSBjeD0iOCIgY3k9IjI0IiByPSI2LjUiIGZpbGw9IiM0Qzk3RkYiLz48Y2lyY2xlIGN4PSI0MCIgY3k9IjI0IiByPSI2LjUiIGZpbGw9IiM0Qzk3RkYiLz4KICA8cmVjdCB4PSIxNiIgeT0iMTYiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgcng9IjQiIGZpbGw9IiNGRkFCMTkiLz4KICA8ZyBmaWxsPSIjZmZmIj4KICAgIDxyZWN0IHg9IjE4LjQiIHk9IjIzIiB3aWR0aD0iMi41IiBoZWlnaHQ9IjYuNSIgcng9Ii43Ii8+CiAgICA8cGF0aCBkPSJNMjIgMjkuNXYtNi40bDMuNC00LjdjLjctMSAyLjItLjQgMiAxbC0uNCAzaDEuOWMxLjEgMCAxLjggMSAxLjUgMmwtMS40IDUuMVoiLz4KICA8L2c+Cjwvc3ZnPgo="
 };
+//#endregion
+//#region node_modules/.pnpm/@kubohiroya+turbowarp-runtime-adapter@0.8.2/node_modules/@kubohiroya/turbowarp-runtime-adapter/dist/extension.js
+var isJapanese = ({ translate }) => /^ja(?:-|$)/i.test(translate?.language ?? "");
+//#endregion
+//#region node_modules/.pnpm/@kubohiroya+turbowarp-runtime-adapter@0.8.2/node_modules/@kubohiroya/turbowarp-runtime-adapter/dist/palette.js
+/** The palette of an extension: headings, and a button for the less common blocks. No DOM and no VM. */
+/** The method of the extension that the button calls. TurboWarp looks it up by name on the extension. */
+var PALETTE_BUTTON_METHOD = "toggleMoreBlocks";
+/**
+* Puts the blocks that `getInfo` offers under headings. Every block given comes back once, also those that the palette
+* does not show: the VM learns the blocks of saved projects from here, so they are declared with `hideFromPalette`.
+* That is so for the sections with `more` until `showsMore`, and always for a block that is in no section.
+*/
+function arrangePalette(scratch, sections, blocks, showsMore) {
+	const { LABEL, BUTTON } = scratch.BlockType;
+	const text = (en, ja) => isJapanese(scratch) ? ja : scratch.translate(en);
+	const members = ({ opcodes }) => opcodes.flatMap((opcode) => blocks.filter((block) => block.opcode === opcode));
+	const list = (more) => sections.filter((section) => Boolean(section.more) === more).flatMap((section) => {
+		const found = members(section);
+		return found.length === 0 ? [] : [...LABEL ? [{
+			blockType: LABEL,
+			text: text(section.label, section.labelJa)
+		}] : [], ...found];
+	});
+	const common = list(false);
+	const others = list(true);
+	const hide = (entries) => entries.filter(({ opcode }) => opcode !== void 0).map((block) => ({
+		...block,
+		hideFromPalette: true
+	}));
+	const listed = new Set(sections.flatMap(({ opcodes }) => opcodes));
+	const unlisted = hide(blocks.filter(({ opcode }) => opcode !== void 0 && !listed.has(opcode)));
+	if (!BUTTON || others.length === 0) return [
+		...common,
+		...others,
+		...unlisted
+	];
+	const button = {
+		blockType: BUTTON,
+		func: PALETTE_BUTTON_METHOD,
+		text: showsMore ? text("Hide more blocks", "詳しいブロックを隠す") : text("Show more blocks", "詳しいブロックを表示")
+	};
+	return [
+		...common,
+		button,
+		...showsMore ? others : hide(others),
+		...unlisted
+	];
+}
+/** The palette of one extension, which remembers whether it shows more blocks until the page is closed. */
+function createPalette(extensionId, sections) {
+	let showsMore = false;
+	return {
+		arrange: (scratch, blocks) => arrangePalette(scratch, sections, blocks, showsMore),
+		toggleMore(manager) {
+			showsMore = !showsMore;
+			manager?.refreshBlocks?.(extensionId)?.catch(() => void 0);
+		}
+	};
+}
 //#endregion
 //#region node_modules/.pnpm/@kubohiroya+turbowarp-extension-data-editor@0.13.8_react@18.3.1/node_modules/@kubohiroya/turbowarp-extension-data-editor/dist/fixed-input-schema.js
 var numberToken = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$/u;
@@ -1309,6 +1369,7 @@ function normalizePeer(peer) {
 }
 //#endregion
 //#region src/palette.ts
+/** What the palette shows, in order. */
 var PALETTE = [
 	{
 		label: "Connect",
@@ -1403,39 +1464,6 @@ var PALETTE = [
 		opcodes: ["runtimeCapabilityVersion", "requireRuntimeCapabilityVersion"]
 	}
 ];
-/**
-* The blocks under headings, with the less common ones behind a button. A block that is not shown is still
-* declared, as a hidden one, because the VM learns the blocks of saved projects from this list.
-*/
-function paletteBlocks(scratch, showsMore, make) {
-	const { LABEL, BUTTON } = scratch.BlockType;
-	const japanese = /^ja(?:-|$)/iu.test(scratch.translate.language ?? "");
-	const text = (en, ja) => japanese ? ja : scratch.translate(en);
-	const list = (more) => PALETTE.filter((section) => Boolean(section.more) === more).flatMap((section) => [...LABEL ? [{
-		blockType: LABEL,
-		text: text(section.label, section.labelJa)
-	}] : [], ...section.opcodes.map(make)]);
-	if (!BUTTON) return [...list(false), ...list(true)];
-	const button = {
-		blockType: BUTTON,
-		func: "toggleMoreBlocks",
-		text: showsMore ? text("Hide more blocks", "詳しいブロックを隠す") : text("Show more blocks", "詳しいブロックを表示")
-	};
-	if (showsMore) return [
-		...list(false),
-		button,
-		...list(true)
-	];
-	const hidden = PALETTE.filter(({ more }) => more).flatMap(({ opcodes }) => opcodes);
-	return [
-		...list(false),
-		button,
-		...block_definitions_default.blocks.filter(({ opcode }) => hidden.includes(opcode)).map(({ opcode }) => ({
-			...make(opcode),
-			hideFromPalette: true
-		}))
-	];
-}
 //#endregion
 //#region src/sync-protocol.ts
 /**
@@ -2028,7 +2056,7 @@ var networkMessageHatOpcode = `${extensionConfig.id}_whenReceiveNetworkMessage`;
 var networkMessageThreadContextKey = "__turbowarpWebRtcNetworkMessage";
 var WebRtcManualPairingExtension = class {
 	constructor(session = new ManualPeerSession({ latestDataEnabled: defaultFeatureFlags.latestDataChannels }), sync) {
-		this.showsMore = false;
+		this.palette = createPalette(extensionConfig.id, PALETTE);
 		this.session = session;
 		this.sync = sync ?? new SyncService(session);
 		this.runtimeCapability = createRuntimeCapability(session);
@@ -2043,7 +2071,7 @@ var WebRtcManualPairingExtension = class {
 			docsURI: "https://kubohiroya.github.io/turbowarp-webrtc/",
 			blockIconURI: extensionConfig.blockIconURI,
 			name: Scratch.translate(block_definitions_default.extensionName),
-			blocks: paletteBlocks(Scratch, this.showsMore, (opcode) => this.toScratchBlock(blockDefinitions.find((block) => block.opcode === opcode))),
+			blocks: this.palette.arrange(Scratch, blockDefinitions.map((block) => this.toScratchBlock(block))),
 			menus: block_definitions_default.menus
 		};
 		this.fixedEditorsDispose ?? (this.fixedEditorsDispose = registerFixedInputEditors(Scratch, Scratch.vm?.runtime, info.blocks.filter((block) => "opcode" in block)));
@@ -2051,8 +2079,7 @@ var WebRtcManualPairingExtension = class {
 	}
 	/** The button under the blocks. */
 	toggleMoreBlocks() {
-		this.showsMore = !this.showsMore;
-		Scratch.vm?.extensionManager?.refreshBlocks?.(extensionConfig.id)?.catch(() => void 0);
+		this.palette.toggleMore(Scratch.vm?.extensionManager);
 	}
 	setIceMode(args) {
 		this.session.setIceMode(Scratch.Cast.toString(args.MODE));
