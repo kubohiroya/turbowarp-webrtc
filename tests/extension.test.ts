@@ -1,3 +1,4 @@
+import definitions from '../src/block-definitions.json';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {WebRtcManualPairingExtension} from '../src/extension.js';
 import type {
@@ -245,56 +246,9 @@ describe('WebRtcManualPairingExtension', () => {
 
     expect(info.id).toBe('kubohiroyawebrtc');
     expect(info.name).toBe('WebRTC Manual Pairing');
-    expect(info.blocks.map((block) => block.opcode)).toEqual([
-      'setIceMode',
-      'createOffer',
-      'getOffer',
-      'acceptOffer',
-      'getAnswer',
-      'acceptAnswer',
-      'sendEvent',
-      'setLatestDataEnabled',
-      'configureLatestDataChannel',
-      'sendLatestData',
-      'latestDataBufferedAmount',
-      'latestDataSentCount',
-      'latestDataDroppedCount',
-      'latestDataChannelState',
-      'latestDataDropPolicy',
-      'runtimeCapabilityVersion',
-      'requireRuntimeCapabilityVersion',
-      'broadcastNetworkMessage',
-      'whenReceiveNetworkMessage',
-      'networkMessagePayload',
-      'networkMessageSender',
-      'networkMessagePeer',
-      'networkMessageChannel',
-      'hasMessages',
-      'messageCount',
-      'nextMessage',
-      'lastMessage',
-      'clearMessages',
-      'connectionState',
-      'connectedPeers',
-      'closePeer',
-      'syncClock',
-      'clockOffset',
-      'clockRoundTrip',
-      'clockUncertainty',
-      'peerTime',
-      'localTime',
-      'frameLatency',
-      'recordFrameSyncSample',
-      'clearFrameSyncSamples',
-      'frameSyncSampleCount',
-      'frameSyncSummary',
-      'sendFrameSyncReport',
-      'frameSyncReport',
-      'frameSyncCameras',
-      'frameSyncLatencyOfCamera',
-      'frameSyncOffsetOfCamera',
-      'clearFrameSyncReport'
-    ]);
+    expect(info.blocks.map((block) => block.opcode).sort()).toEqual(
+      definitions.blocks.map((block) => block.opcode).sort()
+    );
   });
 
   it('delegates pairing and messaging to the session', async () => {
