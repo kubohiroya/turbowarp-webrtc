@@ -1,3 +1,4 @@
+import {createPalette} from '@kubohiroya/turbowarp-runtime-adapter/palette';
 import {registerFixedInputEditors} from './fixed-input-editors.js';
 import {extensionConfig} from './config.js';
 import definitions from './block-definitions.json';
@@ -10,7 +11,7 @@ import {
   runtimeCapabilityVersion,
   type WebRtcRuntimeCapabilityV2
 } from './runtime-capability.js';
-import {paletteBlocks} from './palette.js';
+import {PALETTE} from './palette.js';
 import {SyncService} from './sync-service.js';
 
 type BlockTypeName = 'COMMAND' | 'REPORTER' | 'BOOLEAN' | 'EVENT';
@@ -42,7 +43,7 @@ export class WebRtcManualPairingExtension implements TurboWarpExtension {
   private readonly sync: SyncService;
   private readonly runtimeCapability: WebRtcRuntimeCapabilityV2;
   private latestNetworkMessage: ReceivedEnvelope | undefined;
-  private showsMore = false;
+  private readonly palette = createPalette(extensionConfig.id, PALETTE);
 
   public constructor(
     session: PeerSessionPort = new ManualPeerSession({
@@ -65,8 +66,9 @@ export class WebRtcManualPairingExtension implements TurboWarpExtension {
       docsURI: 'https://kubohiroya.github.io/turbowarp-webrtc/',
       blockIconURI: extensionConfig.blockIconURI,
       name: Scratch.translate(definitions.extensionName),
-      blocks: paletteBlocks(Scratch, this.showsMore, (opcode) =>
-        this.toScratchBlock(blockDefinitions.find((block) => block.opcode === opcode)!)
+      blocks: this.palette.arrange(
+        Scratch,
+        blockDefinitions.map((block) => this.toScratchBlock(block))
       ),
       menus: definitions.menus
     };
@@ -80,8 +82,7 @@ export class WebRtcManualPairingExtension implements TurboWarpExtension {
 
   /** The button under the blocks. */
   public toggleMoreBlocks(): void {
-    this.showsMore = !this.showsMore;
-    void Scratch.vm?.extensionManager?.refreshBlocks?.(extensionConfig.id)?.catch(() => undefined);
+    this.palette.toggleMore(Scratch.vm?.extensionManager);
   }
 
   public setIceMode(args: {MODE: unknown}): void {

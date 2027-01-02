@@ -45,7 +45,7 @@ LAN modeはpublic STUN serverを使わず、同じ部屋・同一LAN内の配置
 ローカルビルドではpackageをinstallします。
 
 ```sh
-pnpm add @kubohiroya/turbowarp-webrtc@0.9.6
+pnpm add @kubohiroya/turbowarp-webrtc@0.9.7
 ```
 
 ### wire formatの共有

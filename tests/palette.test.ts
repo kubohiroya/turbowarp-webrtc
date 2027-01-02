@@ -1,6 +1,7 @@
+import {arrangePalette} from '@kubohiroya/turbowarp-runtime-adapter/palette';
 import {describe, expect, it, vi} from 'vitest';
 import definitions from '../src/block-definitions.json';
-import {PALETTE, paletteBlocks} from '../src/palette.js';
+import {PALETTE} from '../src/palette.js';
 
 const all = definitions.blocks.map(({opcode}) => opcode).sort();
 const host = (
@@ -11,7 +12,12 @@ const host = (
   translate: Object.assign((text: string) => text, {language})
 });
 const blocks = (showsMore: boolean, scratch = host()) =>
-  paletteBlocks(scratch, showsMore, (opcode) => ({opcode}));
+  arrangePalette(
+    scratch,
+    PALETTE,
+    all.map((opcode) => ({opcode})),
+    showsMore
+  );
 const shown = (list: ReturnType<typeof blocks>) =>
   list.filter((block) => 'opcode' in block && !block.hideFromPalette).map(({opcode}) => opcode);
 
